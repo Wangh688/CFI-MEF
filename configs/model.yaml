@@ -1,0 +1,35 @@
+name: "fusion"
+in_channels: 3
+out_channels: 3
+base_channels: 48
+channel_mults: [1, 2, 2]
+refinement_channels: 448
+conditional_refinement_channels: 48
+use_scene_exposure: true
+use_uncertainty_context: true
+degradation_factors:
+  - illumination
+  - noise
+  - color
+  - clipping
+  - artifact
+retinex_downscale: 4
+retinex_hidden_channels: 96
+log_gain_range: 1.0
+y_bias_range: 0.25
+rgb_gain_range: 0.80
+rgb_correction_range: 0.40
+use_natural_color_head: true
+natural_color_hidden_channels: 96
+natural_color_gain_range: 1.0
+natural_color_residual_range: 0.45
+natural_color_saturation_range: 2.0
+natural_color_gate_init: 0.8
+illumination_init: 0.85
+illumination_floor: 0.20
+use_input_base_blend: false
+input_base_blend_init: 0.0
+max_input_base_blend: 0.20
+freeze_backbone_for_decoder: false
+use_factor_prediction_head: true
+factor_prediction_hidden: null

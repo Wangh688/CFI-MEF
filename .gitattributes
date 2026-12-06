@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Preserve the supplied split CSVs on every platform.
+configs/sice_splits/*.csv -text
+checkpoints/SICE_test.pt filter=lfs diff=lfs merge=lfs -text

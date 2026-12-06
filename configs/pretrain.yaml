@@ -1,0 +1,154 @@
+experiment_name: CFI-MEF-Pretrain
+
+runtime:
+  device: cuda
+  seed: 42
+  deterministic: false
+  num_workers: 0
+  pin_memory: true
+
+data:
+  normal_root: data/SICE_uo
+  normal_manifest: data/SICE_uo/train_pairs.csv
+  image_glob: "**/*.*"
+
+transform:
+  mode: train
+  crop_size: 256
+  resize_to: null
+  hflip: true
+  rot90: true
+
+model_config: model.yaml
+model:
+  return_aux: true
+
+causal:
+  enabled: true
+  generator_revision: 3
+  sice_bracket_table: configs/sice_train_brackets.csv
+  bright_bracket_probability: 0.20
+  use_reliability_ranking: false
+  use_factor_rank: false
+  # Blend pooled fused-content and aligned pre-fusion spatial invariance equally.
+  content_invariance_spatial_weight: 0.5
+  log_metadata: false
+  factor_names:
+    - illumination
+    - noise
+    - color
+    - clipping
+    - artifact
+  factors:
+    illumination:
+      dark:
+        mild:    {exposure_ev: [-3.5, -1.5]}
+        medium:  {exposure_ev: [-4.8, -3.2]}
+        strong:  {exposure_ev: [-6.0, -4.4]}
+        extreme: {exposure_ev: [-7.0, -5.5]}
+      bright:
+        mild:    {exposure_ev: [0.4, 1.1]}
+        medium:  {exposure_ev: [0.9, 1.7]}
+        strong:  {exposure_ev: [1.5, 2.7]}
+    clipping:
+      dark:
+        mild:    {under_threshold: [0.003, 0.015]}
+        medium:  {under_threshold: [0.010, 0.035]}
+        strong:  {under_threshold: [0.020, 0.060]}
+        extreme: {under_threshold: [0.035, 0.090]}
+      bright:
+        mild:    {over_threshold: [0.96, 1.00]}
+        medium:  {over_threshold: [0.92, 0.98]}
+        strong:  {over_threshold: [0.86, 0.96]}
+        extreme: {over_threshold: [0.80, 0.92]}
+  set:
+    mode: matched_triplet
+    # Each profile specifies the degradation added to a base exposure bracket.
+    allowed_profiles: &bracket_profiles
+      [exposure_only, noise_only, color_only, clipping_only, artifact_only, dark_noise_color, bright_clipping_blur, full_mixed]
+    num_pairs: 3
+    min_pairs: 3
+    max_pairs: 3
+    comparison_mode: anchor_vs_all
+    max_comparisons: 2
+    anchor_policy: first
+    pair_sampling:
+      mild_mild: 0.14
+      mild_medium: 0.15
+      mild_strong: 0.12
+      mild_extreme: 0.08
+      medium_mild: 0.12
+      medium_medium: 0.12
+      medium_strong: 0.14
+      medium_extreme: 0.04
+      strong_mild: 0.08
+      strong_medium: 0.10
+      strong_strong: 0.12
+      strong_extreme: 0.02
+      extreme_mild: 0.04
+      extreme_medium: 0.03
+      extreme_strong: 0.02
+      extreme_extreme: 0.01
+    profile_sampling:
+      exposure_only: 0.18
+      noise_only: 0.17
+      color_only: 0.13
+      clipping_only: 0.17
+      artifact_only: 0.15
+      dark_noise_color: 0.08
+      bright_clipping_blur: 0.08
+      full_mixed: 0.04
+    caps:
+      max_extreme_pair_prob: 0.10
+      max_full_mixed_prob: 0.08
+  safety:
+    enabled: true
+    max_joint_invalid_ratio: 0.35
+    max_attempts: 3
+  curriculum:
+    enabled: true
+    unit: epoch
+    warmup_ratio: 0.20
+    main_ratio: 0.60
+    late_ratio: 0.20
+    phases:
+      main: {allowed_profiles: *bracket_profiles}
+      late: {allowed_profiles: *bracket_profiles}
+
+loss:
+  name: causal_mef_loss
+  components:
+    rec: 1.0
+    ms_ssim: 0.2
+    content_inv: 0.10
+    factor_prediction: 0.05
+    factor_reliability: 0.15
+
+optim:
+  lr: 1.0e-4
+  weight_decay: 0.0
+  betas:
+    - 0.9
+    - 0.999
+
+train:
+  epochs: 180
+  batch_size: 1
+  use_amp: true
+  amp_init_scale: 128
+  grad_clip: 1.0
+  log_interval: 50
+  sample_interval: 25
+
+sample:
+  num_samples: 1
+  max_pairs_to_visualize: 3
+
+logging:
+  detailed_losses: true
+
+output:
+  root_dir: outputs/CFI-MEF/pretrain
+  checkpoint_dir: outputs/CFI-MEF/pretrain/checkpoints
+  sample_dir: outputs/CFI-MEF/pretrain/samples
+  log_dir: outputs/CFI-MEF/pretrain/logs

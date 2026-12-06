@@ -1,0 +1,13 @@
+# Install the CUDA builds of torch and torchvision before the remaining packages.
+torch==2.8.0
+torchvision==0.23.0
+numpy==2.2.6
+Pillow==11.2.1
+PyYAML==6.0.2
+pytorch-msssim==1.0.0
+lpips==0.1.4
+scikit-image==0.26.0
+scipy==1.17.1
+pandas==2.3.1
+tqdm==4.67.1
+opencv-python-headless==4.13.0.92
